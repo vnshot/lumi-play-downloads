@@ -4,14 +4,14 @@ O Lumi Play reproduz suas playlists de canais, filmes e séries.
 
 ## Escolha o seu aparelho
 
-| Plataforma | Download |
-| :--- | :--- |
-| <img src="assets/windows.svg" width="24" alt=""> **Windows 10 e 11 · 64 bits** | [Baixar ZIP para Windows](https://github.com/vnshot/lumi-play-downloads/releases/download/v0.2.4-build.6/LumiPlay-0.2.4-build.6-windows-x64-portable.zip) |
-| <img src="assets/android.svg" width="24" alt=""> **Android celular** | [Baixar APK para celular](https://github.com/vnshot/lumi-play-downloads/releases/download/v0.2.4-build.6/LumiPlay-0.2.4-build.6-android.apk) |
-| <img src="assets/android.svg" width="24" alt=""> **Android TV e TV Box** | [Baixar APK para Android TV](https://github.com/vnshot/lumi-play-downloads/releases/download/v0.2.4-build.6/LumiPlay-0.2.4-build.6-android.apk) |
-| <img src="assets/iphone.svg" width="24" alt=""> **iPhone físico** | [Baixar IPA para iPhone](https://github.com/vnshot/lumi-play-downloads/releases/download/v0.1.0-build.1/LumiPlay-0.1.0-iphone.ipa) · Instalação pelo Windows com assinatura local |
-| <img src="assets/iphone.svg" width="24" alt=""> **iOS Simulator** | [Baixar build de teste para o iOS Simulator](https://github.com/vnshot/lumi-play-downloads/releases/download/v0.1.0-build.1/LumiPlay-0.1.0-build.1-ios-simulator.zip) · Requer um Mac com Xcode |
-| <img src="assets/mac.svg" width="24" alt=""> **Mac** | Aplicativo nativo para macOS em planejamento. No Mac, já é possível testar a build do iPhone no Simulator. |
+| Plataforma | Versão | Publicado em (Brasília) | Download |
+| :--- | :--- | :--- | :--- |
+| <img src="assets/windows.svg" width="24" alt=""> **Windows 10 e 11 · 64 bits** | 0.2.4+6 | 25/11/2026 às 15:06:16 | [Baixar ZIP para Windows](https://github.com/vnshot/lumi-play-downloads/releases/download/v0.2.4-build.6/LumiPlay-0.2.4-build.6-windows-x64-portable.zip) |
+| <img src="assets/android.svg" width="24" alt=""> **Android celular** | 0.2.5+7 | 03/12/2026 às 10:32:10 | [Baixar APK para celular](https://github.com/vnshot/lumi-play-downloads/releases/download/v0.2.5-build.7/LumiPlay-0.2.5-build.7-android-celular.apk) |
+| <img src="assets/android.svg" width="24" alt=""> **Android TV e TV Box** | 0.2.5+7 | 03/12/2026 às 10:32:10 | [Baixar APK para Android TV](https://github.com/vnshot/lumi-play-downloads/releases/download/v0.2.5-build.7/LumiPlay-0.2.5-build.7-android-tv.apk) |
+| <img src="assets/iphone.svg" width="24" alt=""> **iPhone físico** | 0.1.0+1 | 18/11/2026 às 16:49:36 | [Baixar IPA para iPhone](https://github.com/vnshot/lumi-play-downloads/releases/download/v0.1.0-build.1/LumiPlay-0.1.0-iphone.ipa) · Instalação pelo Windows com assinatura local |
+| <img src="assets/iphone.svg" width="24" alt=""> **iOS Simulator** | 0.1.0+1 | 18/11/2026 às 16:49:36 | [Baixar build de teste para o iOS Simulator](https://github.com/vnshot/lumi-play-downloads/releases/download/v0.1.0-build.1/LumiPlay-0.1.0-build.1-ios-simulator.zip) · Requer um Mac com Xcode |
+| <img src="assets/mac.svg" width="24" alt=""> **Mac** | Em planejamento | — | Aplicativo nativo para macOS em planejamento. No Mac, já é possível testar a build do iPhone no Simulator. |
 
 ## Windows
 
@@ -25,9 +25,9 @@ Para atualizar, feche o app e extraia o novo ZIP em uma pasta diferente. Suas pl
 
 ## Android
 
-SHA-256 do APK Android: [verificar](https://github.com/vnshot/lumi-play-downloads/releases/download/v0.2.4-build.6/LumiPlay-0.2.4-build.6-android.apk.sha256).
+SHA-256 dos APKs para celular e TV nas [notas da versão 0.2.5+7](https://github.com/vnshot/lumi-play-downloads/releases/tag/v0.2.5-build.7).
 
-O APK listado para celular e Android TV ? o mesmo pacote universal. Na TV, instale a op??o **Android TV e TV Box**; a navega??o usa o controle remoto. [Verificar SHA-256](https://github.com/vnshot/lumi-play-downloads/releases/download/v0.2.4-build.6/LumiPlay-0.2.4-build.6-android.apk.sha256).
+Celular e TV têm links individuais para o mesmo APK universal. Na TV, use a opção **Android TV e TV Box** e navegue com o controle remoto.
 
 1. No aparelho, baixe o APK pela tabela acima.
 2. Abra o arquivo em **Downloads**.
