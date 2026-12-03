@@ -2,6 +2,16 @@
 
 O Lumi Play reproduz suas playlists de canais, filmes e séries.
 
+## Assistir pelo navegador
+
+No iPhone, abra no Safari. No Android, use o Chrome. No Windows, use o Edge ou o Chrome. [Abrir o webplayer Lumi Play](https://lumi-play-webplayer.pages.dev/)
+
+1. Escolha o tipo de acesso. Você pode colar um link de playlist M3U/M3U8, abrir um arquivo M3U local, entrar com os dados do servidor Xtream ou abrir um link direto de vídeo.
+2. Toque em **Carregar**. Use a busca ou escolha **Ao vivo**, **Filmes** ou **Séries**.
+3. Selecione um item para assistir. Para mudar de provedor, use **Trocar lista**. Ao fechar a aba, os dados de acesso saem da sessão.
+
+O provedor precisa oferecer mídia compatível com o navegador por HTTPS e permitir a leitura da lista e dos recursos HLS (CORS). Se a sua lista exigir portal por MAC, cabeçalhos especiais ou protocolos como RTSP e UDP, use o aplicativo nativo correspondente abaixo.
+
 ## Escolha o seu aparelho
 
 | Plataforma | Versão | Publicado em (Brasília) | Download |
