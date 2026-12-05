@@ -1,0 +1,30 @@
+{
+    "version":  "0.2.4+6",
+    "tag":  "v0.2.4+6",
+    "platforms":  {
+                      "windows":  {
+                                      "portable":  "https://github.com/vnshot/lumi-play-downloads/releases/download/v0.2.4-build.6/LumiPlay-0.2.4-build.6-windows-x64-portable.zip",
+                                      "sha256":  "a219936583fb26ed301a4b0c6ceea647d84ebc47364c0a29e49bd0ca0d4e5db3"
+                                  },
+                      "android":  {
+                                      "phone":  {
+                                                    "version":  "0.2.7+9",
+                                                    "builtAt":  "2026-12-03T11:23:06-03:00",
+                                                    "publishedAt":  "2026-12-03T11:24:43-03:00",
+                                                    "url":  "https://github.com/vnshot/lumi-play-downloads/releases/download/v0.2.7-build.9/LumiPlay-0.2.7-build.9-android-celular.apk",
+                                                    "sha256":  "52bdbeaff555f49a886e7f6b2a50cb9272a558a280c0bdd62d990572ac5e3a04"
+                                                },
+                                      "tv":  {
+                                                 "version":  "0.2.9+11",
+                                                 "builtAt":  "2026-12-04T23:47:19-03:00",
+                                                 "publishedAt":  "2026-12-04T23:49:16-03:00",
+                                                 "url":  "https://github.com/vnshot/lumi-play-downloads/releases/download/v0.2.9-build.11/LumiPlay-0.2.9-build.11-android-tv.apk",
+                                                 "sha256":  "a48f83b95f799a431b1047d94adbfab2f75d2d775b27226d97f132ebe7ce568c"
+                                             }
+                                  },
+                      "ios":  {
+                                  "ipa":  "https://github.com/vnshot/lumi-play-downloads/releases/download/v0.1.0-build.1/LumiPlay-0.1.0-iphone.ipa",
+                                  "testflight":  null
+                              }
+                  }
+}
