@@ -34,6 +34,16 @@ jobs:
           ref: main
           token: ${{ secrets.LUMI_PLAY_READ_TOKEN }}
           persist-credentials: false
+      - name: Ensure unzip for Flutter setup
+        run: |
+          if (Get-Command unzip -ErrorAction SilentlyContinue) { exit 0 }
+          $gitUnzip = 'C:\Program Files\Git\usr\bin\unzip.exe'
+          if (Test-Path $gitUnzip) {
+            'C:\Program Files\Git\usr\bin' >> $env:GITHUB_PATH
+            exit 0
+          }
+          choco install unzip -y --no-progress
+          if ($LASTEXITCODE) { throw 'unzip installation failed' }
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           flutter-version: '3.50.0'
