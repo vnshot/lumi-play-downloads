@@ -1,0 +1,143 @@
+name: Build Android phone (public runner)
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_version:
+        description: Versao esperada no codigo privado (ex. 0.2.33+35)
+        required: true
+        default: '0.2.33+35'
+        type: string
+  push:
+    paths:
+      - '.github/workflows/build-android-phone.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-phone-public-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+      EXPECTED_VERSION: ${{ inputs.expected_version || '0.2.33+35' }}
+    steps:
+      - name: Checkout private source (read-only token)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: vnshot/lumi-play
+          ref: main
+          token: ${{ secrets.LUMI_PLAY_READ_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - name: Configure Flutter, version and signing key
+        env:
+          ANDROID_TV_KEYSTORE_BASE64: ${{ secrets.ANDROID_TV_KEYSTORE_BASE64 }}
+          ANDROID_TV_STORE_PASSWORD: ${{ secrets.ANDROID_TV_STORE_PASSWORD }}
+          ANDROID_TV_KEY_ALIAS: ${{ secrets.ANDROID_TV_KEY_ALIAS }}
+          ANDROID_TV_KEY_PASSWORD: ${{ secrets.ANDROID_TV_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in ANDROID_TV_KEYSTORE_BASE64 ANDROID_TV_STORE_PASSWORD ANDROID_TV_KEY_ALIAS ANDROID_TV_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "Missing signing secret in downloads repo: $name" >&2
+              exit 1
+            fi
+          done
+          flutter config --no-analytics
+          dart --disable-analytics
+          version="$(sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+\+[0-9]+)[[:space:]]*$/\1/p' pubspec.yaml)"
+          test -n "$version"
+          if [ "$version" != "$EXPECTED_VERSION" ]; then
+            echo "Version mismatch: source is $version, expected $EXPECTED_VERSION" >&2
+            exit 1
+          fi
+          key_path="$RUNNER_TEMP/lumi-android-phone-signing.jks"
+          printf '%s' "$ANDROID_TV_KEYSTORE_BASE64" | base64 --decode > "$key_path"
+          chmod 600 "$key_path"
+          {
+            echo "APP_VERSION=$version"
+            echo "RELEASE_TAG=v${version/+/-build.}"
+            echo "APK_ASSET=LumiPlay-${version/+/-build.}-android-celular.apk"
+            echo "LUMI_ANDROID_KEYSTORE_PATH=$key_path"
+            echo "LUMI_ANDROID_STORE_PASSWORD=$ANDROID_TV_STORE_PASSWORD"
+            echo "LUMI_ANDROID_KEY_ALIAS=$ANDROID_TV_KEY_ALIAS"
+            echo "LUMI_ANDROID_KEY_PASSWORD=$ANDROID_TV_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+      - name: Dependencies and checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter pub get --enforce-lockfile
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --no-pub
+          flutter test --no-pub --concurrency=1
+      - name: Build Android phone APK
+        run: flutter build apk --release --no-pub
+      - name: Verify signer and calculate SHA-256
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk='build/app/outputs/flutter-apk/app-release.apk'
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print -quit)"
+          test -n "$apksigner"
+          expected="$(keytool -list -v -keystore "$LUMI_ANDROID_KEYSTORE_PATH" -storepass "$LUMI_ANDROID_STORE_PASSWORD" -alias "$LUMI_ANDROID_KEY_ALIAS" 2>/dev/null | sed -nE 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -n1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          actual="$("$apksigner" verify --print-certs "$apk" 2>&1 | tr -d '\r' | sed -nE 's/.*certificate SHA-256 digest:[[:space:]]*([[:alnum:]:]+).*/\1/p' | head -n1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          test -n "$expected" && test -n "$actual"
+          test "$expected" = "$actual"
+          sha="$(sha256sum "$apk" | cut -d' ' -f1)"
+          size="$(stat -c%s "$apk")"
+          built_at="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          mkdir -p dist
+          cp "$apk" "dist/$APK_ASSET"
+          printf 'version=%s\nsha256=%s\nsize=%s\nbuilt_at=%s\ncert_sha256=%s\n' "$APP_VERSION" "$sha" "$size" "$built_at" "$actual" > "dist/$APK_ASSET.txt"
+          {
+            echo "APK_SHA256=$sha"
+            echo "APK_SIZE=$size"
+            echo "BUILT_AT=$built_at"
+          } >> "$GITHUB_ENV"
+          {
+            echo "apk_sha256=$sha"
+            echo "apk_size=$size"
+            echo "built_at=$built_at"
+          } >> "$GITHUB_OUTPUT"
+      - name: Upload Android phone APK to this downloads release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title "Lumi Play $APP_VERSION Android celular" --notes "Android celular $APP_VERSION."
+          fi
+          gh release upload "$RELEASE_TAG" "dist/$APK_ASSET" "dist/$APK_ASSET.txt" --repo "$GITHUB_REPOSITORY" --clobber
+          published_at="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json publishedAt --jq .publishedAt)"
+          echo "PUBLISHED_AT=$published_at" >> "$GITHUB_ENV"
+      - name: Summary
+        shell: bash
+        run: |
+          {
+            echo '## Android phone public build'
+            echo "- Version: $APP_VERSION"
+            echo "- Built at: $BUILT_AT"
+            echo "- APK SHA-256: $APK_SHA256"
+            echo "- APK size: $APK_SIZE"
+            echo "- Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$RELEASE_TAG"
+          } >> "$GITHUB_STEP_SUMMARY"
