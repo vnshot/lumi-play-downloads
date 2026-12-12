@@ -1,0 +1,121 @@
+name: Build Windows (public runner)
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_version:
+        description: Versao esperada no codigo privado (ex. 0.2.32+34)
+        required: true
+        default: '0.2.32+34'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-public-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - name: Checkout private source (read-only token)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: vnshot/lumi-play
+          ref: main
+          token: ${{ secrets.LUMI_PLAY_READ_TOKEN }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - name: Configure SDK and version
+        id: version
+        env:
+          EXPECTED_VERSION: ${{ inputs.expected_version }}
+        run: |
+          flutter config --no-analytics --enable-windows-desktop
+          if ($LASTEXITCODE) { throw 'Flutter configuration failed' }
+          dart --disable-analytics
+          if ($LASTEXITCODE) { throw 'Dart configuration failed' }
+          $version = [regex]::Match((Get-Content pubspec.yaml -Raw), '(?m)^version:\s*(\d+\.\d+\.\d+)\+(\d+)\s*$')
+          if (!$version.Success) { throw 'Expected version: X.Y.Z+N' }
+          $releaseVersion = "$($version.Groups[1].Value)+$($version.Groups[2].Value)"
+          if ($releaseVersion -cne $env:EXPECTED_VERSION) { throw "Version mismatch: source is $releaseVersion, expected $env:EXPECTED_VERSION" }
+          "APP_VERSION=$releaseVersion" >> $env:GITHUB_ENV
+          "app_version=$releaseVersion" >> $env:GITHUB_OUTPUT
+      - name: Dependencies and checks
+        run: |
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE) { throw 'Dependency resolution failed' }
+          dart format --output=none --set-exit-if-changed lib test
+          if ($LASTEXITCODE) { throw 'Formatting failed' }
+          flutter analyze --no-pub
+          if ($LASTEXITCODE) { throw 'Analysis failed' }
+          flutter test --no-pub --concurrency=1
+          if ($LASTEXITCODE) { throw 'Tests failed' }
+      - name: Compile release
+        run: |
+          flutter build windows --release --no-pub --dart-define="LUMI_RELEASE_REPOSITORY=vnshot/lumi-play" --dart-define="LUMI_APP_VERSION=$env:APP_VERSION" --obfuscate --split-debug-info="$env:RUNNER_TEMP/lumi-symbols"
+          if ($LASTEXITCODE) { throw 'Windows compilation failed' }
+      - name: Package
+        id: package
+        run: |
+          ./packaging/package.ps1 -Version $env:APP_VERSION
+          if ($LASTEXITCODE) { throw 'Windows packaging failed' }
+          $artifactVersion = $env:APP_VERSION -replace '\+', '-build.'
+          $setupAsset = "LumiPlay-$artifactVersion-windows-x64-setup.exe"
+          $portableAsset = "LumiPlay-$artifactVersion-windows-x64-portable.zip"
+          foreach ($asset in @($setupAsset, $portableAsset, 'SHA256SUMS.txt')) {
+            if (!(Test-Path "dist/$asset")) { throw "Missing dist/$asset" }
+          }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path "dist/$portableAsset"))
+          try {
+            $names = $zip.Entries | ForEach-Object { $_.FullName }
+          } finally { $zip.Dispose() }
+          foreach ($dll in @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll')) {
+            if (!($names | Where-Object { $_ -like "*$dll" })) { throw "Portable zip is missing $dll" }
+          }
+          "setup_sha256=$((Get-FileHash "dist/$setupAsset" -Algorithm SHA256).Hash.ToLower())" >> $env:GITHUB_OUTPUT
+          "portable_sha256=$((Get-FileHash "dist/$portableAsset" -Algorithm SHA256).Hash.ToLower())" >> $env:GITHUB_OUTPUT
+          "built_at=$([DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))" >> $env:GITHUB_OUTPUT
+      - name: Upload Windows assets to this downloads release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $artifactVersion = $env:APP_VERSION -replace '\+', '-build.'
+          $tag = "v$artifactVersion"
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --repo $env:GITHUB_REPOSITORY --title "Lumi Play $env:APP_VERSION Windows" --notes "Windows $env:APP_VERSION."
+            if ($LASTEXITCODE -ne 0) { gh release view $tag --repo $env:GITHUB_REPOSITORY | Out-Null }
+          }
+          $files = Get-ChildItem dist -File | ForEach-Object { $_.FullName }
+          gh release upload $tag $files --repo $env:GITHUB_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Upload to downloads release failed' }
+      - name: Summary
+        env:
+          SETUP_SHA256: ${{ steps.package.outputs.setup_sha256 }}
+          PORTABLE_SHA256: ${{ steps.package.outputs.portable_sha256 }}
+          BUILT_AT: ${{ steps.package.outputs.built_at }}
+        run: |
+          $artifactVersion = $env:APP_VERSION -replace '\+', '-build.'
+          @"
+          ## Windows public build
+          - Version: $env:APP_VERSION
+          - Built at: $env:BUILT_AT
+          - Setup SHA-256: $env:SETUP_SHA256
+          - Portable SHA-256: $env:PORTABLE_SHA256
+          - Release: https://github.com/$env:GITHUB_REPOSITORY/releases/tag/v$artifactVersion
+          "@ >> $env:GITHUB_STEP_SUMMARY
